@@ -1,5 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +10,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import purchases from '@/routes/purchases';
+import { ClipboardList, Plus, ShoppingCart } from 'lucide-react';
+import StatCard from '@/components/app/stat-card';
 
 interface Row {
     id: number;
@@ -27,6 +28,7 @@ interface Props {
         data: Row[];
         links: { url: string | null; label: string; active: boolean }[];
     };
+    summary: { received: number; draft: number };
 }
 
 const statusVariant = {
@@ -35,7 +37,7 @@ const statusVariant = {
     cancelled: 'destructive',
 } as const;
 
-export default function PurchasesIndex({ purchases: list }: Props) {
+export default function PurchasesIndex({ purchases: list, summary }: Props) {
     return (
         <>
             <Head title="Purchases" />
@@ -54,6 +56,18 @@ export default function PurchasesIndex({ purchases: list }: Props) {
                             <Plus className="mr-1 size-4" /> New purchase
                         </Link>
                     </Button>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <StatCard
+                        label="Received this month"
+                        value={`$${summary.received.toFixed(2)}`}
+                        icon={<ShoppingCart className="size-6" />}
+                    />
+                    <StatCard
+                        label="Pending drafts this month"
+                        value={`$${summary.draft.toFixed(2)}`}
+                        icon={<ClipboardList className="size-6" />}
+                    />
                 </div>
 
                 <div className="rounded-lg border">

@@ -4,6 +4,7 @@ use App\Http\Controllers\Appointment\AppointmentController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dentists\DentistController;
 use App\Http\Controllers\Invoice\InvoiceController;
+use App\Http\Controllers\Invoice\InvoicePlanController;
 use App\Http\Controllers\Invoice\PaymentController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\Material\MaterialCategoryController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\TreatmentCase\TreatmentCaseItemController;
 use App\Http\Controllers\Treatments\TreatmentController;
 use App\Http\Controllers\Treatments\TreatmentServiceController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Loan\LoanController;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -69,7 +71,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->parameters(['categories' => 'category'])
         ->names('material-categories');
 
-    Route::inertia('/loans', 'loans/index')->name('loans.index');
+
     Route::post('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
 });
 
@@ -102,6 +104,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('cancel');
     });
 
+
+    Route::get('patient-loans', [LoanController::class, 'index'])->name('loans.index');
+    // routes/web.php
+    Route::post('invoices/{invoice}/plan', [InvoicePlanController::class, 'store'])->name('invoices.plan.store');
     Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
 });
 

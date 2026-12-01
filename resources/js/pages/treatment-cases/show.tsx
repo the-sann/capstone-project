@@ -30,6 +30,9 @@ import treatmentsCaseItems from '@/routes/treatments-case-items';
 import treatmentsCaseAppointments from '@/routes/treatments-case/appointments';
 import invoices from '@/routes/invoices';
 import payments from '@/routes/payments';
+import appointmentsRoute from '@/routes/appointments';
+import ConfirmDialog from '@/components/app/confirm-dialog';
+import { useState } from 'react';
 
 type Patient = {
     id: number;
@@ -188,6 +191,34 @@ export default function Show({ treatmentCase }: Props) {
     const canCreateBilling =
         treatmentCase.items.length > 0 &&
         Number(treatmentCase.total_amount) > 0;
+    const [pending, setPending] = useState<{
+        type: 'complete' | 'delete';
+        itemId: number;
+    } | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const runPending = () => {
+        if (!pending) return;
+
+        const params = {
+            treatmentCase: treatmentCase.id,
+            item: pending.itemId,
+        };
+        const options = {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => {
+                setBusy(false);
+                setPending(null);
+            },
+        };
+
+        if (pending.type === 'complete') {
+            router.patch(treatmentsCaseItems.complete(params), {}, options);
+        } else {
+            router.delete(treatmentsCaseItems.destroy(params), options);
+        }
+    };
 
     return (
         <>
@@ -558,7 +589,7 @@ export default function Show({ treatmentCase }: Props) {
                                                                 )}
                                                         </span>
                                                     </td>
-                                                    <td className="px-4 py-4 text-right">
+                                                    {/* <td className="px-4 py-4 text-right">
                                                         {!isCompleted && (
                                                             <div className="flex justify-end gap-1">
                                                                 {item.status !==
@@ -638,6 +669,67 @@ export default function Show({ treatmentCase }: Props) {
                                                                 </Button>
                                                             </div>
                                                         )}
+                                                    </td> */}
+                                                    <td className="px-4 py-4 text-right">
+                                                        {!isCompleted && (
+                                                            <div className="flex justify-end gap-1">
+                                                                {item.status !==
+                                                                    'completed' && (
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="text-emerald-600 hover:text-emerald-600"
+                                                                        onClick={() =>
+                                                                            setPending(
+                                                                                {
+                                                                                    type: 'complete',
+                                                                                    itemId: item.id,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <Check className="mr-2 h-4 w-4" />
+                                                                        Complete
+                                                                    </Button>
+                                                                )}
+
+                                                                <Button
+                                                                    asChild
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                >
+                                                                    <Link
+                                                                        href={treatmentsCaseItems.edit(
+                                                                            {
+                                                                                treatmentCase:
+                                                                                    treatmentCase.id,
+                                                                                item: item.id,
+                                                                            },
+                                                                        )}
+                                                                    >
+                                                                        <Pencil className="mr-2 h-4 w-4" />
+                                                                        Edit
+                                                                    </Link>
+                                                                </Button>
+
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    className="text-destructive hover:text-destructive"
+                                                                    onClick={() =>
+                                                                        setPending(
+                                                                            {
+                                                                                type: 'delete',
+                                                                                itemId: item.id,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Trash className="mr-2 h-4 w-4" />
+                                                                    Delete
+                                                                </Button>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ),
@@ -705,7 +797,10 @@ export default function Show({ treatmentCase }: Props) {
                             <div className="space-y-3">
                                 {treatmentCase.appointments.map(
                                     (appointment) => (
-                                        <div
+                                        <Link
+                                            href={appointmentsRoute.show(
+                                                appointment.id,
+                                            )}
                                             key={appointment.id}
                                             className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                                         >
@@ -738,7 +833,7 @@ export default function Show({ treatmentCase }: Props) {
                                                         char.toUpperCase(),
                                                     )}
                                             </Badge>
-                                        </div>
+                                        </Link>
                                     ),
                                 )}
                             </div>
@@ -752,6 +847,26 @@ export default function Show({ treatmentCase }: Props) {
                     {' · '}
                     Last updated {formatDate(treatmentCase.updated_at)}
                 </div>
+                <ConfirmDialog
+                    open={pending !== null}
+                    onOpenChange={(open) => !open && !busy && setPending(null)}
+                    title={
+                        pending?.type === 'delete'
+                            ? 'Delete treatment item?'
+                            : 'Complete treatment item?'
+                    }
+                    description={
+                        pending?.type === 'delete'
+                            ? 'This removes the item and updates the case total. This cannot be undone.'
+                            : 'The item will be marked as completed and can no longer be edited.'
+                    }
+                    confirmText={
+                        pending?.type === 'delete' ? 'Delete' : 'Complete'
+                    }
+                    destructive={pending?.type === 'delete'}
+                    processing={busy}
+                    onConfirm={runPending}
+                />
             </div>
         </>
     );

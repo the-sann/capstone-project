@@ -13,8 +13,9 @@ class MaterialRequest extends FormRequest
     }
     protected function prepareForValidation(): void
     {
-        if ($this->has('sku')) {
-            $this->merge(['sku' => strtoupper(trim((string) $this->input('sku')))]);
+        if ($this->filled('sku')) {
+            $sku = strtoupper(trim((string) $this->input('sku')));
+            $this->merge(['sku' => preg_replace('/[\s_]+/', '-', $sku)]);
         }
     }
 
@@ -24,7 +25,13 @@ class MaterialRequest extends FormRequest
 
         return [
             'material_category_id' => ['required', 'exists:material_categories,id'],
-            'sku' => ['required', 'string', 'max:50', Rule::unique('materials', 'sku')->ignore($material)],
+            'sku' => [
+                $material ? 'required' : 'nullable', // generated on create
+                'string',
+                'max:50',
+                'regex:/^[A-Z]{2,5}-\d{3,5}$/',
+                Rule::unique('materials', 'sku')->ignore($material),
+            ],
             'name' => ['required', 'string', 'max:255'],
             'unit' => ['required', 'string', 'max:30'],
             'min_stock' => ['required', 'numeric', 'min:0'],
@@ -36,6 +43,12 @@ class MaterialRequest extends FormRequest
             // Only used on create
             'opening_stock' => ['nullable', 'numeric', 'min:0'],
             'opening_expiry_date' => ['nullable', 'date', 'after:today'],
+        ];
+    }
+    public function messages(): array
+    {
+        return [
+            'sku.regex' => 'SKU must look like ANE-001: letters, a dash, then numbers.',
         ];
     }
 }

@@ -136,6 +136,15 @@ class InvoiceController extends Controller
 
         return inertia('invoices/show', [
             'invoice' => $invoice,
+            'installments' => $invoice->installments->map(fn($i) => [
+                'id' => $i->id,
+                'number' => $i->number,
+                'due_date' => $i->due_date->toDateString(),
+                'amount' => (float) $i->amount,
+                'paid_amount' => (float) $i->paid_amount,
+                'status' => (float) $i->paid_amount >= (float) $i->amount ? 'paid'
+                    : ($i->due_date->lt(today()) ? 'overdue' : 'pending'),
+            ]),
         ]);
     }
 }

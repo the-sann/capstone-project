@@ -37,7 +37,7 @@ export default function Categories({ categories }: { categories: Category[] }) {
 
     const openCreate = () => {
         setEditing(null);
-        form.reset();
+        form.setData({ name: '', description: '' }); // was form.reset()
         form.clearErrors();
         setOpen(true);
     };
@@ -53,7 +53,10 @@ export default function Categories({ categories }: { categories: Category[] }) {
         e.preventDefault();
         const options = {
             preserveScroll: true,
-            onSuccess: () => setOpen(false),
+            onSuccess: () => {
+                setOpen(false);
+                form.setData({ name: '', description: '' }); // clear after save
+            },
         };
 
         if (editing) {

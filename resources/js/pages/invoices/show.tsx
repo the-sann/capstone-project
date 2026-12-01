@@ -8,6 +8,7 @@ import { Link } from '@inertiajs/react';
 import treatmentCaseRoutes from '@/routes/treatments-case';
 import { Printer } from 'lucide-react';
 import invoices from '@/routes/invoices';
+import InstallmentPlan from '@/components/app/installment-plan';
 
 type InvoiceItem = {
     id: number;
@@ -67,11 +68,21 @@ type Invoice = {
     payments: Payment[];
 };
 
-interface Props {
-    invoice: Invoice;
+interface Installment {
+    id: number;
+    number: number;
+    due_date: string;
+    amount: number;
+    paid_amount: number;
+    status: 'paid' | 'overdue' | 'pending';
 }
 
-export default function Show({ invoice }: Props) {
+interface Props {
+    invoice: Invoice;
+    installments: Installment[];
+}
+
+export default function Show({ invoice, installments }: Props) {
     const formatMoney = (value: string | number) => {
         return Number(value).toLocaleString('en-US', {
             minimumFractionDigits: 2,
@@ -139,9 +150,8 @@ export default function Show({ invoice }: Props) {
                         </Button>
                     )}
                 </div>
-
                 {/* Patient & Treatment Case */}
-                <div className="grid gap-6 md:grid-cols-2">
+                {/* <div className="grid gap-6 md:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>Patient Information</CardTitle>
@@ -194,8 +204,49 @@ export default function Show({ invoice }: Props) {
                             </div>
                         </CardContent>
                     </Card>
-                </div>
+                </div> */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Patient & Treatment Information</CardTitle>
+                    </CardHeader>
 
+                    <CardContent className="space-y-2">
+                        <div>
+                            <span className="font-medium">Name:</span>{' '}
+                            {invoice.treatment_case.patient.name}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Patient ID:</span>{' '}
+                            {invoice.treatment_case.patient.patient_id}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Phone:</span>{' '}
+                            {invoice.treatment_case.patient.phone}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Gender:</span>{' '}
+                            {invoice.treatment_case.patient.gender}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Treatment Case:</span>{' '}
+                            {invoice.treatment_case.case_id}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Dentist:</span>{' '}
+                            {invoice.treatment_case.dentist.name}
+                        </div>
+
+                        <div>
+                            <span className="font-medium">Diagnosis:</span>{' '}
+                            {invoice.treatment_case.diagnosis ?? '-'}
+                        </div>
+                    </CardContent>
+                </Card>
                 {/* Invoice Items */}
                 <Card>
                     <CardHeader>
@@ -261,7 +312,6 @@ export default function Show({ invoice }: Props) {
                         </div>
                     </CardContent>
                 </Card>
-
                 {/* Totals */}
                 <div className="flex justify-end">
                     <Card className="w-full md:max-w-md">
@@ -297,7 +347,6 @@ export default function Show({ invoice }: Props) {
                         </CardContent>
                     </Card>
                 </div>
-
                 {/* Payments */}
                 {/* <Card>
                     <CardHeader>
@@ -365,6 +414,19 @@ export default function Show({ invoice }: Props) {
                         )}
                     </CardContent>
                 </Card> */}
+
+                <InstallmentPlan
+                    invoiceId={invoice.id}
+                    balance={Number(invoice.balance_amount)}
+                    installments={installments}
+                />
+                {/* <pre>
+                    {JSON.stringify(
+                        { balance: invoice.balance_amount, installments },
+                        null,
+                        2,
+                    )}
+                </pre> */}
             </div>
         </>
     );

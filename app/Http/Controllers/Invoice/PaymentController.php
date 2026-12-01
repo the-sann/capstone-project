@@ -39,6 +39,7 @@ class PaymentController extends Controller
             'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', 'in:cash,card,bank'],
             'notes' => ['nullable', 'string'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
         if ($invoice->status === 'paid') {
@@ -86,7 +87,7 @@ class PaymentController extends Controller
                 'balance_amount' => max(0, $balanceAmount),
                 'status' => $status,
             ]);
-
+            app(\App\Services\InstallmentService::class)->allocate($invoice, (float) $validated['amount']);
             // Update treatment case
             $treatmentCase = $invoice->treatmentCase;
 
@@ -111,7 +112,7 @@ class PaymentController extends Controller
         });
 
         return redirect()
-            ->route('payments.show', $payment)
+            ->route('invoices.show', $invoice)
             ->with('success', 'Payment added successfully.');
     }
     public function show(Payment $payment)

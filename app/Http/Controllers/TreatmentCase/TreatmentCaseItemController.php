@@ -75,42 +75,14 @@ class TreatmentCaseItemController extends Controller
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-
-            'items.*.treatment_service_id' => [
-                'required',
-                'exists:treatments,id',
-            ],
-
-            'items.*.tooth_number' => [
-                'nullable',
-                'string',
-                'max:50',
-            ],
-
-            'items.*.quantity' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
-
-            'items.*.status' => [
-                'required',
-                'in:pending,in_progress,completed,cancelled',
-            ],
-
-            'items.*.notes' => [
-                'nullable',
-                'string',
-            ],
+            'items.*.treatment_service_id' => ['required', 'exists:treatments,id'],
+            'items.*.tooth_number' => ['nullable', 'string', 'max:50'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
         DB::transaction(function () use ($validated, $treatmentCase) {
-
             foreach ($validated['items'] as $itemData) {
-
-                $service = Treatment::findOrFail(
-                    $itemData['treatment_service_id']
-                );
+                $service = Treatment::findOrFail($itemData['treatment_service_id']);
 
                 $unitPrice = (float) $service->price;
                 $quantity = $itemData['quantity'];
@@ -121,19 +93,17 @@ class TreatmentCaseItemController extends Controller
                     'quantity' => $quantity,
                     'unit_price' => $unitPrice,
                     'total_price' => $unitPrice * $quantity,
-                    'status' => $itemData['status'],
-                    'completed_at' => $itemData['status'] === 'completed'
-                        ? now()
-                        : null,
-                    'notes' => $itemData['notes'] ?? null,
+                    'status' => 'pending',
+                    'completed_at' => null,
+                    'notes' => null,
                 ]);
             }
 
-            $total = $treatmentCase->items()->sum('total_price');
+            $total = (float) $treatmentCase->items()->sum('total_price');
 
             $treatmentCase->update([
                 'total_amount' => $total,
-                'balance_amount' => $total - $treatmentCase->paid_amount,
+                'balance_amount' => max(0, $total - (float) $treatmentCase->paid_amount),
                 'status' => 'ongoing',
             ]);
         });

@@ -28,7 +28,21 @@ class Material extends Model
         'description',
         'image_path',
     ];
+    public static function generateSku(MaterialCategory $category): string
+    {
+        // "Anesthetics" -> "ANE", "Impression materials" -> "IMP"
+        $prefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $category->name), 0, 3));
+        $prefix = str_pad($prefix ?: 'MAT', 3, 'X');
 
+        // Highest existing number for this prefix (includes soft-deleted materials)
+        $max = static::withTrashed()
+            ->where('sku', 'like', "{$prefix}-%")
+            ->pluck('sku')
+            ->map(fn($sku) => (int) substr($sku, strlen($prefix) + 1))
+            ->max() ?? 0;
+
+        return sprintf('%s-%03d', $prefix, $max + 1);
+    }
     protected function casts(): array
     {
         return [

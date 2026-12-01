@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import treatmentCaseRoutes from '@/routes/treatments-case';
+import ServiceCombobox from '@/components/app/service-combobox';
 
 type Patient = {
     id: number;
@@ -57,8 +58,6 @@ type Item = {
     treatment_service_id: string;
     tooth_number: string;
     quantity: number;
-    status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-    notes: string;
 };
 
 export default function Create({ treatmentCase, treatmentServices }: Props) {
@@ -70,8 +69,6 @@ export default function Create({ treatmentCase, treatmentServices }: Props) {
                 treatment_service_id: '',
                 tooth_number: '',
                 quantity: 1,
-                status: 'pending',
-                notes: '',
             },
         ],
     });
@@ -93,8 +90,6 @@ export default function Create({ treatmentCase, treatmentServices }: Props) {
                 treatment_service_id: '',
                 tooth_number: '',
                 quantity: 1,
-                status: 'pending',
-                notes: '',
             },
         ]);
     };
@@ -145,7 +140,7 @@ export default function Create({ treatmentCase, treatmentServices }: Props) {
                             </CardDescription>
                         </CardHeader>
 
-                        <CardContent className="flex-1 overflow-hidden">
+                        {/* <CardContent className="flex-1 overflow-hidden">
                             <form
                                 onSubmit={submit}
                                 className="flex h-full flex-col"
@@ -400,6 +395,187 @@ export default function Create({ treatmentCase, treatmentServices }: Props) {
                                             ? 'Saving...'
                                             : 'Save All Treatments'}
                                     </Button>
+                                </div>
+                            </form>
+                        </CardContent> */}
+
+                        <CardContent className="flex-1 overflow-hidden">
+                            <form
+                                onSubmit={submit}
+                                className="flex h-full flex-col gap-4"
+                            >
+                                {/* Column headings (desktop only) */}
+                                <div className="hidden gap-3 px-1 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_110px_90px_100px_36px]">
+                                    <span>Service</span>
+                                    <span>Tooth no.</span>
+                                    <span>Qty</span>
+                                    <span className="text-right">Total</span>
+                                    <span />
+                                </div>
+
+                                <div className="flex-1 space-y-3 overflow-y-auto pr-2">
+                                    {data.items.map((item, index) => {
+                                        const service = treatmentServices.find(
+                                            (s) =>
+                                                String(s.id) ===
+                                                item.treatment_service_id,
+                                        );
+                                        const lineTotal =
+                                            Number(service?.price ?? 0) *
+                                            (item.quantity || 0);
+
+                                        return (
+                                            <div
+                                                key={index}
+                                                className="grid items-start gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_110px_90px_100px_36px]"
+                                            >
+                                                <div>
+                                                    <div>
+                                                        <ServiceCombobox
+                                                            services={
+                                                                treatmentServices
+                                                            }
+                                                            value={
+                                                                item.treatment_service_id
+                                                            }
+                                                            onChange={(value) =>
+                                                                updateItem(
+                                                                    index,
+                                                                    'treatment_service_id',
+                                                                    value,
+                                                                )
+                                                            }
+                                                        />
+                                                        {errors[
+                                                            `items.${index}.treatment_service_id`
+                                                        ] && (
+                                                            <p className="mt-1 text-xs text-destructive">
+                                                                {
+                                                                    errors[
+                                                                        `items.${index}.treatment_service_id`
+                                                                    ]
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    {errors[
+                                                        `items.${index}.treatment_service_id`
+                                                    ] && (
+                                                        <p className="mt-1 text-xs text-destructive">
+                                                            {
+                                                                errors[
+                                                                    `items.${index}.treatment_service_id`
+                                                                ]
+                                                            }
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <Input
+                                                    value={item.tooth_number}
+                                                    placeholder="e.g. 16"
+                                                    onChange={(e) =>
+                                                        updateItem(
+                                                            index,
+                                                            'tooth_number',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+
+                                                <Input
+                                                    type="number"
+                                                    min={1}
+                                                    value={item.quantity}
+                                                    onChange={(e) =>
+                                                        updateItem(
+                                                            index,
+                                                            'quantity',
+                                                            Number(
+                                                                e.target.value,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+
+                                                <div className="flex h-9 items-center justify-end text-sm font-semibold">
+                                                    ${lineTotal.toFixed(2)}
+                                                </div>
+
+                                                {data.items.length > 1 ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="text-destructive"
+                                                        onClick={() =>
+                                                            removeItem(index)
+                                                        }
+                                                        title="Remove"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                ) : (
+                                                    <span />
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={addItem}
+                                    className="w-full"
+                                >
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add Another Service
+                                </Button>
+
+                                <div className="flex items-center justify-between border-t pt-4">
+                                    <div className="text-lg font-semibold">
+                                        Total: $
+                                        {data.items
+                                            .reduce((sum, item) => {
+                                                const s =
+                                                    treatmentServices.find(
+                                                        (x) =>
+                                                            String(x.id) ===
+                                                            item.treatment_service_id,
+                                                    );
+                                                return (
+                                                    sum +
+                                                    Number(s?.price ?? 0) *
+                                                        (item.quantity || 0)
+                                                );
+                                            }, 0)
+                                            .toFixed(2)}
+                                    </div>
+
+                                    <div className="flex gap-3">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={treatmentCaseRoutes.show(
+                                                    treatmentCase.id,
+                                                )}
+                                            >
+                                                Cancel
+                                            </Link>
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing
+                                                ? 'Saving...'
+                                                : 'Save All Treatments'}
+                                        </Button>
+                                    </div>
                                 </div>
                             </form>
                         </CardContent>

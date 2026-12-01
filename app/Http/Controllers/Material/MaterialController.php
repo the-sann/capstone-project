@@ -75,6 +75,8 @@ class MaterialController extends Controller
 
 
         DB::transaction(function () use ($data, $imagePath, $opening, $expiry, $stock) {
+            $category = MaterialCategory::findOrFail($data['material_category_id']);
+            $data['sku'] = Material::generateSku($category);
             $material = Material::create([...$data, 'image_path' => $imagePath]);
 
             if ($opening > 0) {
@@ -116,7 +118,7 @@ class MaterialController extends Controller
     public function update(MaterialRequest $request, Material $material)
     {
         // Stock levels are changed only through StockService, never here
-        $data = $request->safe()->except(['opening_stock', 'opening_expiry_date', 'image']);
+        $data = $request->safe()->except(['opening_stock', 'opening_expiry_date', 'image', 'sku']);
         if ($request->hasFile('image')) {
             if ($material->image_path) {
                 Storage::disk('public')->delete($material->image_path);

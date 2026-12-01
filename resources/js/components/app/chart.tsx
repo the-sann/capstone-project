@@ -45,6 +45,7 @@ type RangeKey = '6m' | '12m';
 export default function RevenueChart({ revenueRanges }: RevenueChartProps) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const chartRef = useRef<Chart | null>(null);
+    const [scale, setScale] = useState<'linear' | 'logarithmic'>('linear');
 
     const [selectedRange, setSelectedRange] = useState<RangeKey>('6m');
 
@@ -174,10 +175,10 @@ export default function RevenueChart({ revenueRanges }: RevenueChartProps) {
                         },
                     },
                     y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: gridColor,
-                        },
+                        type: scale,
+                        beginAtZero: scale === 'linear',
+                        min: scale === 'logarithmic' ? 1 : undefined,
+                        grid: { color: gridColor },
                         ticks: {
                             color: textColor,
                             maxTicksLimit: 10,
@@ -193,7 +194,7 @@ export default function RevenueChart({ revenueRanges }: RevenueChartProps) {
             chartRef.current?.destroy();
             chartRef.current = null;
         };
-    }, [isDark, selectedRange, revenueRanges]);
+    }, [isDark, selectedRange, revenueRanges, scale]);
 
     const { labels, values } = revenueRanges[selectedRange];
 

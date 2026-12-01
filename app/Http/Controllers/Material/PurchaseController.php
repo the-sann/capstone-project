@@ -34,7 +34,20 @@ class PurchaseController extends Controller
                 'status' => $p->status->value,
             ]);
 
-        return Inertia::render('purchases/index', ['purchases' => $purchases]);
+        $start = now()->startOfMonth()->toDateString();
+        $end = now()->endOfMonth()->toDateString();
+
+        return Inertia::render('purchases/index', [
+            'purchases' => $purchases,
+            'summary' => [
+                'received' => (float) Purchase::where('status', PurchaseStatus::Received)
+                    ->whereBetween('purchase_date', [$start, $end])
+                    ->sum('total_amount'),
+                'draft' => (float) Purchase::where('status', PurchaseStatus::Draft)
+                    ->whereBetween('purchase_date', [$start, $end])
+                    ->sum('total_amount'),
+            ],
+        ]);
     }
 
     public function create(): Response
@@ -42,7 +55,7 @@ class PurchaseController extends Controller
         return Inertia::render('purchases/create', [
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'materials' => Material::active()->orderBy('name')
-                ->get(['id', 'sku', 'name', 'unit', 'unit_cost', 'track_expiry'])
+                ->get(['id', 'sku', 'name', 'unit', 'unit_cost', 'track_expiry', 'image_path'])
                 ->map(fn($m) => [
                     'id' => $m->id,
                     'sku' => $m->sku,
@@ -50,6 +63,8 @@ class PurchaseController extends Controller
                     'unit' => $m->unit,
                     'unit_cost' => (float) $m->unit_cost,
                     'track_expiry' => $m->track_expiry,
+                    'image_path' => $m->image_path,
+
                 ]),
         ]);
     }
@@ -143,7 +158,7 @@ class PurchaseController extends Controller
         return Inertia::render('purchases/create', [
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'materials' => Material::active()->orderBy('name')
-                ->get(['id', 'sku', 'name', 'unit', 'unit_cost', 'track_expiry'])
+                ->get(['id', 'sku', 'name', 'unit', 'unit_cost', 'track_expiry', 'image_path'])
                 ->map(fn($m) => [
                     'id' => $m->id,
                     'sku' => $m->sku,
@@ -151,6 +166,7 @@ class PurchaseController extends Controller
                     'unit' => $m->unit,
                     'unit_cost' => (float) $m->unit_cost,
                     'track_expiry' => $m->track_expiry,
+                    'image_path' => $m->image_path,
                 ]),
             'purchase' => [
                 'id' => $purchase->id,

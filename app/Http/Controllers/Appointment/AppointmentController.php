@@ -12,6 +12,7 @@ use App\Models\Patient;
 use App\Models\TreatmentCase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AppointmentController extends Controller
 {
@@ -43,8 +44,18 @@ class AppointmentController extends Controller
     public function getAllAppointments(Request $request)
     {
         $perPage = $request->integer('per_page', 5);
+        $search = trim($request->string('search')->toString());
+        $status = $request->input('status');
 
         $appointments = Appointment::with(['dentist', 'patient'])
+            ->when($search, function ($q, $search) {
+                $q->where(function ($q) use ($search) {
+                    $q->where('appointment_id', 'like', "%{$search}%")
+                        ->orWhereHas('patient', fn($p) => $p->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('dentist', fn($d) => $d->where('name', 'like', "%{$search}%"));
+                });
+            })
+            ->when($status, fn($q, $status) => $q->where('status', $status))
             ->orderBy('appointment_date', 'asc')
             ->orderBy('appointment_time', 'asc')
             ->paginate($perPage)
@@ -52,30 +63,31 @@ class AppointmentController extends Controller
 
         return inertia('appointments/all-appointments', [
             'appointments' => $appointments,
+            'filters' => $request->only('search', 'status'),
         ]);
     }
     public function due()
     {
         $reminders = AppointmentReminder::with([
-            'appointment.patient',
-            'appointment.dentist',
+            'appointment.patient:id,name,phone',
+            'appointment.dentist:id,name',
         ])
             ->where('status', 'pending')
             ->where('reminder_at', '<=', now())
+            ->where('reminder_at', '>=', now()->subHours(6)) // ignore stale ones
+            ->whereHas('appointment', fn($q) => $q->where('status', 'open'))
+            ->orderBy('reminder_at')
             ->get();
 
         return response()->json($reminders);
     }
     public function remind(AppointmentReminder $reminder)
     {
-        $reminder->update([
-            'status' => 'reminded',
-            'reminded_at' => now(),
-        ]);
+        $updated = AppointmentReminder::whereKey($reminder->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'reminded', 'reminded_at' => now()]);
 
-        return response()->json([
-            'success' => true,
-        ]);
+        return response()->json(['success' => (bool) $updated]);
     }
     /**
      * Display a listing of the resource.
@@ -174,9 +186,17 @@ class AppointmentController extends Controller
 
     public function close(Appointment $appointment): RedirectResponse
     {
-        $appointment->update([
-            'status' => 'closed',
-        ]);
+        if ($appointment->status === 'closed') {
+            return back()->withErrors(['status' => 'This appointment is already closed.']);
+        }
+
+        DB::transaction(function () use ($appointment) {
+            $appointment->update(['status' => 'closed']);
+
+            AppointmentReminder::where('appointment_id', $appointment->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'cancelled']);
+        });
 
         return redirect()
             ->route('appointments.index')

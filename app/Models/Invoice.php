@@ -17,6 +17,8 @@ class Invoice extends Model
         'paid_amount',
         'balance_amount',
         'status',
+        'due_date',
+        'monthly_amount',
     ];
 
     protected $casts = [
@@ -25,11 +27,15 @@ class Invoice extends Model
         'total_amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'balance_amount' => 'decimal:2',
+        'due_date' => 'date'
     ];
-
+    public function installments(): HasMany
+    {
+        return $this->hasMany(InvoiceInstallment::class)->orderBy('number');
+    }
     public function treatmentCase(): BelongsTo
     {
-        return $this->belongsTo(TreatmentCase::class);
+        return $this->belongsTo(TreatmentCase::class, 'treatment_case_id');
     }
     public function items(): HasMany
     {

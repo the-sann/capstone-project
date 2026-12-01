@@ -94,7 +94,22 @@ export default function MaterialForm({ material, categories }: Props) {
                 </h1>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                    {field('sku', 'SKU')}
+                    <div className="grid gap-1.5">
+                        <Label>SKU</Label>
+                        <Input
+                            value={
+                                isEdit
+                                    ? form.data.sku
+                                    : 'Generated automatically'
+                            }
+                            disabled
+                        />
+                        {!isEdit && (
+                            <p className="text-xs text-muted-foreground">
+                                Based on the category, for example ANE-004.
+                            </p>
+                        )}
+                    </div>
                     {field('name', 'Name')}
 
                     <div className="grid gap-1.5">

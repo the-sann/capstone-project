@@ -123,6 +123,7 @@ export default function MaterialsIndex({
                         <TableHeader>
                             <TableRow>
                                 <TableHead>SKU</TableHead>
+                                <TableHead>Image</TableHead>
                                 <TableHead>Name</TableHead>
                                 <TableHead>Category</TableHead>
                                 <TableHead className="text-right">

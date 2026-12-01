@@ -10,6 +10,16 @@ import {
     Stethoscope,
     Pencil,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 type PaginationLink = {
     url: string | null;
@@ -28,11 +38,28 @@ type AppointmentPagination = {
 
 type Props = {
     appointments: AppointmentPagination;
+    filters: { search?: string; status?: string };
 };
 
 export default function GetAllAppointments({
     appointments: appointmentData,
+    filters,
 }: Props) {
+    const [search, setSearch] = useState(filters.search ?? '');
+
+    const apply = (params: Record<string, string | undefined>) =>
+        router.get(
+            appointments.all().url, // was appointments.index().url
+            { ...filters, ...params },
+            { preserveState: true, replace: true },
+        );
+
+    // Debounced search
+    useEffect(() => {
+        if (search === (filters.search ?? '')) return;
+        const t = setTimeout(() => apply({ search: search || undefined }), 300);
+        return () => clearTimeout(t);
+    }, [search]);
     return (
         <>
             <Head title="Appointments" />
@@ -44,6 +71,33 @@ export default function GetAllAppointments({
                     <p className="text-sm text-muted-foreground">
                         View all open appointments
                     </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <div className="relative">
+                        <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search patient, dentist or ID"
+                            className="w-72 pl-8"
+                        />
+                    </div>
+
+                    <Select
+                        value={filters.status ?? 'all'}
+                        onValueChange={(v) =>
+                            apply({ status: v === 'all' ? undefined : v })
+                        }
+                    >
+                        <SelectTrigger className="w-40">
+                            <SelectValue placeholder="All statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All statuses</SelectItem>
+                            <SelectItem value="open">Open</SelectItem>
+                            <SelectItem value="closed">Closed</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 <div className="space-y-3">

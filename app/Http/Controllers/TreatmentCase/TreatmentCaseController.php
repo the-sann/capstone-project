@@ -19,31 +19,45 @@ class TreatmentCaseController extends Controller
     public function index(Request $request)
     {
         $status = $request->query('status');
+        $status = in_array($status, ['ongoing', 'completed', 'cancelled']) ? $status : null;
+        $search = trim($request->string('search')->toString());
 
         $cases = TreatmentCase::with([
             'patient:id,name,patient_id',
             'dentist:id,name',
         ])
-            ->withCount([
-                'items',
-                'appointments',
-            ])
-            ->when(
-                in_array($status, ['ongoing', 'completed', 'cancelled']),
-                fn($query) => $query->where('status', $status)
-            )
+            ->withCount(['items', 'appointments'])
+            ->when($status, fn($q, $s) => $q->where('status', $s))
+            ->when($search, fn($q, $s) => $q->where(fn($q) => $q
+                ->where('case_id', 'like', "%{$s}%")
+                ->orWhere('diagnosis', 'like', "%{$s}%")
+                ->orWhereHas('patient', fn($p) => $p
+                    ->where('name', 'like', "%{$s}%")
+                    ->orWhere('patient_id', 'like', "%{$s}%"))))
             ->latest()
             ->paginate(10)
             ->withQueryString();
+
+        $counts = TreatmentCase::selectRaw('status, count(*) as c')
+            ->groupBy('status')
+            ->pluck('c', 'status');
 
         return inertia('treatment-cases/index', [
             'cases' => $cases,
             'filters' => [
                 'status' => $status,
+                'search' => $search ?: null,
+            ],
+            'summary' => [
+                'all' => (int) $counts->sum(),
+                'ongoing' => (int) ($counts['ongoing'] ?? 0),
+                'completed' => (int) ($counts['completed'] ?? 0),
+                'cancelled' => (int) ($counts['cancelled'] ?? 0),
+                'outstanding' => (float) TreatmentCase::where('status', '!=', 'cancelled')
+                    ->sum('balance_amount'),
             ],
         ]);
     }
-
     /**
      * Show the form for creating a new resource.
      */

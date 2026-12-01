@@ -1,27 +1,24 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
-    Search,
-    Filter,
-    Plus,
-    Eye,
-    Pencil,
-    Printer,
-    ArrowUpRight,
-    Wallet,
-    CreditCard,
-    Users,
     AlertCircle,
+    CreditCard,
+    Eye,
+    Filter,
+    Search,
+    Users,
+    Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import invoices from '@/routes/invoices';
 
 type LoanStatus = 'Active' | 'Overdue' | 'Paid';
 
 interface Loan {
+    pk: number;
     id: string;
     patient: string;
     patientId: string;
     invoice: string;
-    date: string;
     dueDate: string;
     total: number;
     paid: number;
@@ -29,56 +26,20 @@ interface Loan {
     status: LoanStatus;
 }
 
-const loans: Loan[] = [
-    {
-        id: 'LN-0001',
-        patient: 'Sok Dara',
-        patientId: 'PA-0001',
-        invoice: 'INV-0001',
-        date: 'Nov 01, 2026',
-        dueDate: 'Nov 15, 2026',
-        total: 500,
-        paid: 200,
-        balance: 300,
-        status: 'Active',
-    },
-    {
-        id: 'LN-0002',
-        patient: 'Chan Sreymom',
-        patientId: 'PA-0002',
-        invoice: 'INV-0002',
-        date: 'Oct 20, 2026',
-        dueDate: 'Oct 30, 2026',
-        total: 800,
-        paid: 300,
-        balance: 500,
-        status: 'Overdue',
-    },
-    {
-        id: 'LN-0003',
-        patient: 'Mao Vicheka',
-        patientId: 'PA-0003',
-        invoice: 'INV-0003',
-        date: 'Oct 15, 2026',
-        dueDate: 'Oct 25, 2026',
-        total: 250,
-        paid: 250,
-        balance: 0,
-        status: 'Paid',
-    },
-    {
-        id: 'LN-0004',
-        patient: 'Kim Sopheak',
-        patientId: 'PA-0004',
-        invoice: 'INV-0004',
-        date: 'Nov 02, 2026',
-        dueDate: 'Nov 20, 2026',
-        total: 1200,
-        paid: 400,
-        balance: 800,
-        status: 'Active',
-    },
-];
+interface Props {
+    loans: {
+        data: Loan[];
+        total: number;
+        links: { url: string | null; label: string; active: boolean }[];
+    };
+    filters: { search?: string; status?: string };
+    summary: {
+        outstanding: number;
+        repaid: number;
+        active: number;
+        overdue: number;
+    };
+}
 
 const formatCurrency = (amount: number) =>
     new Intl.NumberFormat('en-US', {
@@ -92,54 +53,44 @@ const statusStyles: Record<LoanStatus, string> = {
     Paid: 'bg-gray-100 text-gray-600 ring-gray-500/20',
 };
 
-export default function Index() {
-    const [search, setSearch] = useState('');
-    const [status, setStatus] = useState('All');
+export default function Index({ loans, filters, summary }: Props) {
+    const [search, setSearch] = useState(filters.search ?? '');
 
-    const filteredLoans = loans.filter((loan) => {
-        const matchesSearch =
-            loan.patient.toLowerCase().includes(search.toLowerCase()) ||
-            loan.id.toLowerCase().includes(search.toLowerCase()) ||
-            loan.patientId.toLowerCase().includes(search.toLowerCase()) ||
-            loan.invoice.toLowerCase().includes(search.toLowerCase());
+    const apply = (params: Record<string, string | undefined>) =>
+        router.get(
+            '/patient-loans',
+            { ...filters, ...params },
+            { preserveState: true, replace: true },
+        );
 
-        const matchesStatus = status === 'All' || loan.status === status;
-
-        return matchesSearch && matchesStatus;
-    });
-
-    const totalOutstanding = loans.reduce((sum, loan) => sum + loan.balance, 0);
-
-    const totalRepaid = loans.reduce((sum, loan) => sum + loan.paid, 0);
-
-    const activeLoans = loans.filter((loan) => loan.status === 'Active').length;
-
-    const overdueLoans = loans.filter(
-        (loan) => loan.status === 'Overdue',
-    ).length;
+    useEffect(() => {
+        if (search === (filters.search ?? '')) return;
+        const t = setTimeout(() => apply({ search: search || undefined }), 300);
+        return () => clearTimeout(t);
+    }, [search]);
 
     const summaryCards = [
         {
             title: 'Total Outstanding',
-            value: formatCurrency(totalOutstanding),
+            value: formatCurrency(summary.outstanding),
             description: 'Remaining patient balances',
             icon: Wallet,
         },
         {
             title: 'Total Repaid',
-            value: formatCurrency(totalRepaid),
-            description: 'Payments recorded',
+            value: formatCurrency(summary.repaid),
+            description: 'Paid on unsettled invoices',
             icon: CreditCard,
         },
         {
             title: 'Active Loans',
-            value: activeLoans.toString(),
+            value: String(summary.active),
             description: 'Currently unpaid',
             icon: Users,
         },
         {
             title: 'Overdue Loans',
-            value: overdueLoans.toString(),
+            value: String(summary.overdue),
             description: 'Require follow-up',
             icon: AlertCircle,
         },
@@ -149,31 +100,19 @@ export default function Index() {
         <>
             <Head title="Patient Loans" />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                {/* Page Header */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Patient Loans
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Manage outstanding patient balances and repayments.
-                        </p>
-                    </div>
-
-                    <Link
-                        href="/patient-loans/create"
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-                    >
-                        <Plus className="h-4 w-4" />
-                        Create Loan
-                    </Link>
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        Patient Loans
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Unpaid invoice balances. Open an invoice to record a
+                        payment.
+                    </p>
                 </div>
 
-                {/* Summary Cards */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {summaryCards.map((card) => {
                         const Icon = card.icon;
-
                         return (
                             <div
                                 key={card.title}
@@ -183,16 +122,13 @@ export default function Index() {
                                     <p className="text-sm font-medium text-muted-foreground">
                                         {card.title}
                                     </p>
-
                                     <div className="rounded-lg bg-muted p-2">
                                         <Icon className="h-5 w-5 text-muted-foreground" />
                                     </div>
                                 </div>
-
                                 <p className="mt-3 text-2xl font-semibold tracking-tight">
                                     {card.value}
                                 </p>
-
                                 <p className="mt-1 text-xs text-muted-foreground">
                                     {card.description}
                                 </p>
@@ -201,7 +137,6 @@ export default function Index() {
                     })}
                 </div>
 
-                {/* Loan Records */}
                 <div className="rounded-xl border bg-card">
                     <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -212,24 +147,29 @@ export default function Index() {
                         </div>
 
                         <div className="flex flex-col gap-2 sm:flex-row">
-                            {/* Search */}
                             <div className="relative">
                                 <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <input
                                     type="text"
-                                    placeholder="Search patient..."
+                                    placeholder="Search patient or invoice..."
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     className="h-10 w-full rounded-lg border bg-background pr-3 pl-9 text-sm outline-none focus:ring-2 focus:ring-ring sm:w-64"
                                 />
                             </div>
 
-                            {/* Status Filter */}
                             <div className="relative">
                                 <Filter className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <select
-                                    value={status}
-                                    onChange={(e) => setStatus(e.target.value)}
+                                    value={filters.status ?? 'All'}
+                                    onChange={(e) =>
+                                        apply({
+                                            status:
+                                                e.target.value === 'All'
+                                                    ? undefined
+                                                    : e.target.value,
+                                        })
+                                    }
                                     className="h-10 w-full appearance-none rounded-lg border bg-background pr-8 pl-9 text-sm outline-none focus:ring-2 focus:ring-ring sm:w-36"
                                 >
                                     <option value="All">All Status</option>
@@ -241,7 +181,6 @@ export default function Index() {
                         </div>
                     </div>
 
-                    {/* Table */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
@@ -274,9 +213,9 @@ export default function Index() {
                             </thead>
 
                             <tbody className="divide-y">
-                                {filteredLoans.map((loan) => (
+                                {loans.data.map((loan) => (
                                     <tr
-                                        key={loan.id}
+                                        key={loan.pk}
                                         className="transition hover:bg-muted/30"
                                     >
                                         <td className="px-5 py-4">
@@ -287,27 +226,21 @@ export default function Index() {
                                                 {loan.id} · {loan.patientId}
                                             </p>
                                         </td>
-
                                         <td className="px-5 py-4 text-muted-foreground">
                                             {loan.invoice}
                                         </td>
-
                                         <td className="px-5 py-4 font-medium">
                                             {formatCurrency(loan.total)}
                                         </td>
-
                                         <td className="px-5 py-4 text-muted-foreground">
                                             {formatCurrency(loan.paid)}
                                         </td>
-
                                         <td className="px-5 py-4 font-semibold">
                                             {formatCurrency(loan.balance)}
                                         </td>
-
                                         <td className="px-5 py-4 text-muted-foreground">
                                             {loan.dueDate}
                                         </td>
-
                                         <td className="px-5 py-4">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusStyles[loan.status]}`}
@@ -315,41 +248,27 @@ export default function Index() {
                                                 {loan.status}
                                             </span>
                                         </td>
-
                                         <td className="px-5 py-4">
                                             <div className="flex items-center justify-end gap-1">
                                                 <Link
-                                                    href={`/patient-loans/${loan.id}`}
-                                                    title="View"
+                                                    href={invoices.show(
+                                                        loan.pk,
+                                                    )}
+                                                    title={
+                                                        loan.balance > 0
+                                                            ? 'View / record payment'
+                                                            : 'View'
+                                                    }
                                                     className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                                                 >
                                                     <Eye className="h-4 w-4" />
                                                 </Link>
-
-                                                <Link
-                                                    href={`/patient-loans/${loan.id}/edit`}
-                                                    title="Edit"
-                                                    className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                >
-                                                    <Pencil className="h-4 w-4" />
-                                                </Link>
-
-                                                <button
-                                                    type="button"
-                                                    title="Print"
-                                                    onClick={() =>
-                                                        window.print()
-                                                    }
-                                                    className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                >
-                                                    <Printer className="h-4 w-4" />
-                                                </button>
                                             </div>
                                         </td>
                                     </tr>
                                 ))}
 
-                                {filteredLoans.length === 0 && (
+                                {loans.data.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={8}
@@ -372,16 +291,35 @@ export default function Index() {
                         </table>
                     </div>
 
-                    {/* Footer */}
-                    <div className="flex flex-col gap-2 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm text-muted-foreground">
-                            Showing {filteredLoans.length} of {loans.length}{' '}
-                            records
+                            Showing {loans.data.length} of {loans.total} records
                         </p>
-
-                        <p className="text-xs text-muted-foreground">
-                            Patient loan management
-                        </p>
+                        <div className="flex flex-wrap gap-1">
+                            {loans.links.map((l, i) => (
+                                <button
+                                    key={i}
+                                    type="button"
+                                    disabled={!l.url}
+                                    onClick={() =>
+                                        l.url &&
+                                        router.get(
+                                            l.url,
+                                            {},
+                                            { preserveState: true },
+                                        )
+                                    }
+                                    className={`rounded-md border px-3 py-1.5 text-xs ${
+                                        l.active
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'hover:bg-muted'
+                                    } disabled:opacity-50`}
+                                    dangerouslySetInnerHTML={{
+                                        __html: l.label,
+                                    }}
+                                />
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
