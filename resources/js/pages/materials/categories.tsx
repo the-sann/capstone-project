@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import materialCategories from '@/routes/material-categories';
+import materials from '@/routes/materials';
 
 interface Category {
     id: number;
@@ -151,7 +152,7 @@ export default function Categories({ categories }: { categories: Category[] }) {
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>
-                    <form onSubmit={submit} className="grid gap-4">
+                    <form onSubmit={submit} className={'grid gap-4'}>
                         <DialogHeader>
                             <DialogTitle>
                                 {editing ? 'Edit category' : 'Add category'}
@@ -175,7 +176,7 @@ export default function Categories({ categories }: { categories: Category[] }) {
                             )}
                         </div>
 
-                        <div className="grid gap-1.5">
+                        <div className={`grid gap-1.5`}>
                             <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
@@ -204,3 +205,9 @@ export default function Categories({ categories }: { categories: Category[] }) {
         </>
     );
 }
+Categories.layout = {
+    breadcrumbs: [
+        { title: 'Materials', href: materials.list().url },
+        { title: 'Categories', href: materialCategories.index().url },
+    ],
+};

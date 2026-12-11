@@ -263,3 +263,11 @@ export default function MaterialsIndex({
         </>
     );
 }
+MaterialsIndex.layout = {
+    breadcrumbs: [
+        {
+            title: 'Materials',
+            href: materials.list().url,
+        },
+    ],
+};
